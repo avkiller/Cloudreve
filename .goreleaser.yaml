@@ -24,9 +24,9 @@ builds:
 
     goarch:
       - amd64
-      #- arm
+      # - arm
       - arm64
-     # - loong64
+      # - loong64
 
     goarm:
       - 5
@@ -42,6 +42,8 @@ builds:
         goarm: 7
       - goos: windows
         goarch: loong64
+      - goos: windows
+        goarch: arm64
       - goos: freebsd
         goarch: loong64
       - goos: freebsd
