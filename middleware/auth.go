@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"crypto/subtle"
+	"errors"
 	"net/http"
 
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
@@ -101,6 +102,18 @@ func LoginRequired() gin.HandlerFunc {
 	}
 }
 
+func FirstPartyRequired() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if err := auth.CheckFirstParty(c); err != nil {
+			c.JSON(200, serializer.Err(c, err))
+			c.Abort()
+			return
+		}
+
+		c.Next()
+	}
+}
+
 // WebDAVAuth 验证WebDAV登录及权限
 func WebDAVAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -163,7 +176,9 @@ func WebDAVAuth() gin.HandlerFunc {
 		// 检查是否只读
 		if expectedUser.Edges.DavAccounts[0].Options.Enabled(int(types.DavAccountReadOnly)) {
 			switch c.Request.Method {
-			case http.MethodDelete, http.MethodPut, "MKCOL", "COPY", "MOVE", "LOCK", "UNLOCK":
+			case http.MethodGet, http.MethodHead, http.MethodPost, http.MethodOptions, "PROPFIND":
+				// POST is a read alias handled by WebDAV's handleGetHeadPost.
+			default:
 				c.Status(http.StatusForbidden)
 				c.Abort()
 				return
@@ -257,7 +272,13 @@ func OSSCallbackAuth() gin.HandlerFunc {
 		))
 		if err != nil {
 			dep.Logger().Debug("Failed to verify callback request: %s", err)
-			c.JSON(401, serializer.GeneralUploadCallbackFailed{Error: "Failed to verify callback request."})
+			status := http.StatusUnauthorized
+			message := "Failed to verify callback request."
+			if errors.Is(err, oss.ErrCallbackBodyTooLarge) {
+				status = http.StatusRequestEntityTooLarge
+				message = "Callback request body too large."
+			}
+			c.JSON(status, serializer.GeneralUploadCallbackFailed{Error: message})
 			c.Abort()
 			return
 		}
