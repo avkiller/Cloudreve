@@ -85,6 +85,8 @@ dockers:
     use: buildx
     build_flag_templates:
       - "--platform=linux/amd64"
+      - "--pull"
+      - "--no-cache"
       - "--provenance=false"
     goos: linux
     goarch: amd64
@@ -98,6 +100,8 @@ dockers:
     use: buildx
     build_flag_templates:
       - "--platform=linux/arm64"
+      - "--pull"
+      - "--no-cache"
       - "--provenance=false"
     goos: linux
     goarch: arm64

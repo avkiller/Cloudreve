@@ -59,8 +59,8 @@ func BuildArchiveListFilesResponse(files []manager.ArchivedFile) *ArchiveListFil
 }
 
 type PutRelativeResponse struct {
-	Name string
-	Url  string
+	Name string `json:"Name"`
+	Url  string `json:"Url"`
 }
 
 type DirectLinkResponse struct {
@@ -196,45 +196,45 @@ func BuildUploadSessionResponse(session *fs.UploadCredential, hasher hashid.Enco
 // WopiFileInfo Response for `CheckFileInfo`
 type WopiFileInfo struct {
 	// Required
-	BaseFileName string
-	Version      string
-	Size         int64
+	BaseFileName string `json:"BaseFileName"`
+	Version      string `json:"Version"`
+	Size         int64  `json:"Size"`
 
 	// Breadcrumb
-	BreadcrumbBrandName  string
-	BreadcrumbBrandUrl   string
-	BreadcrumbFolderName string
-	BreadcrumbFolderUrl  string
+	BreadcrumbBrandName  string `json:"BreadcrumbBrandName"`
+	BreadcrumbBrandUrl   string `json:"BreadcrumbBrandUrl"`
+	BreadcrumbFolderName string `json:"BreadcrumbFolderName"`
+	BreadcrumbFolderUrl  string `json:"BreadcrumbFolderUrl"`
 
 	// Post Message
-	FileSharingPostMessage bool
-	FileVersionPostMessage bool
-	ClosePostMessage       bool
-	PostMessageOrigin      string
+	FileSharingPostMessage bool   `json:"FileSharingPostMessage"`
+	FileVersionPostMessage bool   `json:"FileVersionPostMessage"`
+	ClosePostMessage       bool   `json:"ClosePostMessage"`
+	PostMessageOrigin      string `json:"PostMessageOrigin"`
 
 	// Other miscellaneous properties
-	FileNameMaxLength int
-	LastModifiedTime  string
+	FileNameMaxLength int    `json:"FileNameMaxLength"`
+	LastModifiedTime  string `json:"LastModifiedTime"`
 
 	// User metadata
-	IsAnonymousUser  bool
-	UserFriendlyName string
-	UserId           string
-	OwnerId          string
+	IsAnonymousUser  bool   `json:"IsAnonymousUser"`
+	UserFriendlyName string `json:"UserFriendlyName"`
+	UserId           string `json:"UserId"`
+	OwnerId          string `json:"OwnerId"`
 
 	// Permission
-	ReadOnly                bool
-	UserCanRename           bool
-	UserCanReview           bool
-	UserCanWrite            bool
-	UserCanNotWriteRelative bool
+	ReadOnly                bool `json:"ReadOnly"`
+	UserCanRename           bool `json:"UserCanRename"`
+	UserCanReview           bool `json:"UserCanReview"`
+	UserCanWrite            bool `json:"UserCanWrite"`
+	UserCanNotWriteRelative bool `json:"UserCanNotWriteRelative"`
 
-	SupportsRename    bool
-	SupportsReviewing bool
-	SupportsUpdate    bool
-	SupportsLocks     bool
+	SupportsRename    bool `json:"SupportsRename"`
+	SupportsReviewing bool `json:"SupportsReviewing"`
+	SupportsUpdate    bool `json:"SupportsUpdate"`
+	SupportsLocks     bool `json:"SupportsLocks"`
 
-	EnableShare bool
+	EnableShare bool `json:"EnableShare"`
 }
 
 type ViewerSessionResponse struct {
@@ -338,6 +338,7 @@ type Share struct {
 	IsPrivate bool   `json:"is_private,omitempty"`
 	Password  string `json:"password,omitempty"`
 	ShareView bool   `json:"share_view,omitempty"`
+	Note      string `json:"note,omitempty"`
 
 	// Only viewable if explicitly unlocked by owner
 	SourceUri string `json:"source_uri,omitempty"`
@@ -376,7 +377,10 @@ func BuildShare(ctx context.Context, s *ent.Share, base *url.URL, hasher hashid.
 
 	if requester.ID == owner.ID {
 		res.IsPrivate = s.Password != ""
-		res.ShareView = s.Props != nil && s.Props.ShareView
+		if s.Props != nil {
+			res.ShareView = s.Props.ShareView
+			res.Note = s.Props.Note
+		}
 	}
 
 	return &res
@@ -397,7 +401,7 @@ func BuildListResponse(ctx context.Context, u *ent.User, parent fs.File, res *fs
 		View:                  res.View,
 	}
 
-	if !res.Parent.IsNil() {
+	if !res.SingleFileView && !res.Parent.IsNil() {
 		r.Parent = *BuildFileResponse(ctx, u, res.Parent, hasher, res.Props.Capability)
 	}
 
